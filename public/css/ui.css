@@ -346,3 +346,37 @@ body.landing .l-hero { padding-top: calc(56px + 76px); min-height: 100svh; }
 .ff-toast { padding: 12px 16px; border-radius: 16px; font-weight: 600; color: #fff; background: #0f766e; box-shadow: 0 14px 34px rgba(16, 24, 40, .25); animation: dlgIn .3s ease; transition: opacity .35s ease, transform .35s ease; }
 .ff-toast.error { background: #b42318; } .ff-toast.out { opacity: 0; transform: translateY(8px); }
 @media (prefers-reduced-motion: reduce) { .ff-dialog[open], .ff-toast { animation: none; } }
+
+/* ---------- milestone progress timeline (left to right; top to bottom on phones) ---------- */
+.mtl-wrap { margin: 14px 0; }
+.mtl-head { margin-bottom: 14px; gap: 8px; flex-wrap: wrap; }
+.mtl { list-style: none; margin: 0; padding: 0 0 4px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); overflow-x: auto; }
+.mtl-step { position: relative; padding-right: 14px; }
+.mtl-step::before { content: ""; position: absolute; top: 17px; left: 40px; right: 4px; height: 3px; border-radius: 2px; background: #dfe3ea; }
+.mtl-step:last-child::before { display: none; }
+.mtl-step.done::before { background: var(--brand); }
+.mtl-node { position: relative; z-index: 1; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .9rem;
+  border: 2px solid #cfd5df; background: #fff; color: #8a93a4; transition: scale .25s cubic-bezier(.2, 1.4, .35, 1); }
+.mtl-node svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mtl-step.done .mtl-node { background: var(--brand); border-color: var(--brand); color: #fff; }
+.mtl-step.now .mtl-node { border-color: var(--brand); color: var(--brand); box-shadow: 0 0 0 5px rgba(15, 118, 110, .14); animation: mtlPulse 2s ease-in-out infinite; }
+.mtl-step.now.bad .mtl-node { border-color: var(--bad); color: var(--bad); box-shadow: 0 0 0 5px rgba(180, 35, 24, .12); }
+.mtl-step.locked .mtl-node { background: #f1f3f7; border-style: dashed; color: #8a93a4; }
+.mtl-body { display: grid; gap: 2px; margin-top: 10px; }
+.mtl-body b { font-size: .95rem; }
+.mtl-state { font-size: .84rem; font-weight: 700; color: var(--muted); }
+.mtl-step.done .mtl-state { color: var(--good); } .mtl-step.now .mtl-state { color: var(--brand); } .mtl-step.now.bad .mtl-state { color: var(--bad); }
+.mtl-step.locked .mtl-body { opacity: .7; }
+.mtl-step.here .mtl-body b { text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+@keyframes mtlPulse { 50% { box-shadow: 0 0 0 9px rgba(15, 118, 110, .06); } }
+@media (hover: hover) { .mtl-step:hover .mtl-node { scale: 1.1; } }
+@media (max-width: 640px) {
+  .mtl { grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; }
+  .mtl-step { display: grid; grid-template-columns: 36px 1fr; column-gap: 12px; padding: 0 0 16px; }
+  .mtl-step::before { top: 40px; bottom: 4px; left: 17px; right: auto; width: 3px; height: auto; }
+  .mtl-body { margin-top: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .mtl-step.now .mtl-node { animation: none; } }
+/* a locked milestone's note in tables and cards */
+.lock-note { display: inline-flex; gap: 6px; align-items: center; font-size: .84rem; font-weight: 600; color: var(--muted); }
+.lock-note svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }

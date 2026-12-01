@@ -13,7 +13,8 @@ async function load() {
   const row = (ms) => {
     const last = ms.deliverables.at(-1);
     let action = '';
-    if (client && live && ms.payment_status === 'unpaid') action = `<button class="btn small" data-fund="${ms.id}" data-amount="${ms.amount}">Fund ${rupees(ms.amount)}</button>`;
+    if (live && ms.locked) action = lockNote(ms); // milestones run in order
+    else if (client && live && ms.payment_status === 'unpaid') action = `<button class="btn small" data-fund="${ms.id}" data-amount="${ms.amount}">Fund ${rupees(ms.amount)}</button>`;
     else if (client && live && ms.status === 'submitted') action = `<button class="btn small" data-approve="${ms.id}" data-amount="${ms.amount}">Approve</button> <button class="btn danger small" data-reject="${ms.id}">Reject</button>`;
     else if (free && live && ['pending', 'rejected'].includes(ms.status)) action = ms.payment_status === 'held' ? `<a class="btn small" href="/deliverable.html?milestone=${ms.id}">Submit deliverable</a>` : '<span class="muted small">Waiting for the client to fund it</span>';
     return `<tr>
@@ -32,6 +33,7 @@ async function load() {
     <p class="muted">${esc(p.title)} · client ${esc(p.client_name)} · freelancer ${esc(p.freelancer_name || '–')} · project deadline ${niceDate(p.deadline)}</p>
     <div class="panel"><div class="money-bar"><div><b>${rupees(d.money.total)}</b><span>Total</span></div><div><b>${rupees(d.money.inEscrow)}</b><span>Payment held (simulated)</span></div><div><b>${rupees(d.money.released)}</b><span>Paid</span></div></div>
       ${client ? `<p class="muted small" style="margin:10px 0 0">Your wallet: <b>${rupees(d.balance)}</b> (pretend money). Work status: pending › submitted › approved / rejected. Payment: unpaid › held › paid.</p>` : ''}</div>
+    <div class="panel" style="margin-top:14px">${milestoneTimeline(d.milestones)}<p class="muted small" style="margin:0">Milestones run in order: each one opens when the one before it is approved.</p></div>
     <div class="panel" style="margin-top:14px"><div class="table-wrap"><table class="ms-table"><thead><tr><th>Milestone</th><th>Deadline</th><th>Amount</th><th>Work status</th><th>Payment</th><th>Deliverables</th><th></th></tr></thead><tbody>${d.milestones.map(row).join('')}</tbody></table></div></div>
     ${client && live ? `<div class="panel" style="margin-top:14px;max-width:760px"><h2>Add a milestone</h2><form id="msForm" class="form"><label>Title<input id="msTitle" maxlength="100" required placeholder="e.g. First draft"></label>
       <div class="filters-bar" style="grid-template-columns:1fr 1fr;margin:0"><label>Amount (₹)<input id="msAmount" type="number" min="100" step="100" required></label><label>Deadline<input id="msDue" type="date" required></label></div>

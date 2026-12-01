@@ -71,6 +71,17 @@ const ticketOut = (t) => ({ ...t, ref: ticketRef(t.id) });
 const log = (projectId, userId, action, detail) => ['INSERT INTO activity (project_id, user_id, action, detail) VALUES (?, ?, ?, ?)', projectId, userId, action, detail ?? null];
 const isClientOf = (user, p) => user && user.role === 'client' && p.client_id === user.id;
 const isFreelancerOf = (user, p) => user && user.role === 'freelancer' && p.freelancer_id === user.id;
+// Milestone dependency: milestones run in order. One opens only when every earlier milestone is approved.
+// Adds locked (true/false) and unlock_after (the title of the milestone right before it) to each one.
+function withLocks(list) {
+  let blocked = false;
+  list.forEach((m, i) => {
+    m.locked = blocked;
+    m.unlock_after = blocked ? list[i - 1].title : null;
+    if (m.status !== 'approved') blocked = true;
+  });
+  return list;
+}
 async function milestoneFor(user, id) {
   const ms = await db.get('SELECT m.*, p.client_id, p.freelancer_id, p.status AS project_status, p.title AS project_title FROM milestones m JOIN projects p ON p.id = m.project_id WHERE m.id = ?', cleanId(id) || 0);
   if (!ms) throw new HttpError(404, 'Milestone not found.');
@@ -145,6 +156,7 @@ async function handleApi(req, res, url) {
     if (user?.role === 'freelancer') out.myProposal = await db.get('SELECT id, cover_letter, bid, days, status, portfolio_ids FROM proposals WHERE project_id = ? AND freelancer_id = ?', p.id, user.id) || null;
     if ((owner || hired || admin) && p.status !== 'open') {
       out.milestones = await db.all('SELECT id, title, amount, due_on, status, payment_status, funded_at, submitted_at, decided_at, created_at FROM milestones WHERE project_id = ? ORDER BY id', p.id);
+      withLocks(out.milestones);
       for (const ms of out.milestones) ms.deliverables = await db.all('SELECT note, link, submitted_at, decision, decided_at, feedback FROM deliverables WHERE milestone_id = ? ORDER BY id', ms.id);
       out.activity = await db.all('SELECT a.action, a.detail, a.created_at, u.name FROM activity a LEFT JOIN users u ON u.id = a.user_id WHERE a.project_id = ? ORDER BY a.created_at, a.id', p.id);
       out.payments = await db.all(`SELECT y.amount, y.kind, y.note, y.created_at, u.name FROM payments y JOIN users u ON u.id = y.user_id WHERE y.project_id = ? ORDER BY y.id`, p.id);
@@ -251,7 +263,7 @@ async function handleApi(req, res, url) {
       out.projects = await db.all(`SELECT p.id, p.title, p.status, p.budget_min, p.budget_max, p.created_at, f.name AS freelancer_name,
         (SELECT COUNT(*) FROM proposals x WHERE x.project_id = p.id AND x.status = 'pending') AS pending,
         (SELECT COUNT(*) FROM milestones x WHERE x.project_id = p.id) AS ms_total, (SELECT COUNT(*) FROM milestones x WHERE x.project_id = p.id AND x.status = 'approved') AS ms_done,
-        (SELECT COUNT(*) FROM milestones x WHERE x.project_id = p.id AND x.status = 'submitted') AS to_review, (SELECT COUNT(*) FROM milestones x WHERE x.project_id = p.id AND x.payment_status = 'unpaid') AS to_fund, p.deadline,
+        (SELECT COUNT(*) FROM milestones x WHERE x.project_id = p.id AND x.status = 'submitted') AS to_review, (SELECT COUNT(*) FROM milestones x WHERE x.project_id = p.id AND x.payment_status = 'unpaid' AND NOT EXISTS (SELECT 1 FROM milestones y WHERE y.project_id = x.project_id AND y.id < x.id AND y.status != 'approved')) AS to_fund, p.deadline,
         (SELECT COUNT(*) FROM reviews r WHERE r.project_id = p.id AND r.reviewer_id = p.client_id) AS reviewed
         FROM projects p LEFT JOIN users f ON f.id = p.freelancer_id WHERE p.client_id = ? ORDER BY p.status = 'completed', p.created_at DESC`, user.id);
       out.inEscrow = (await db.get("SELECT COALESCE(SUM(m.amount), 0) AS s FROM milestones m JOIN projects p ON p.id = m.project_id WHERE p.client_id = ? AND m.payment_status = 'held'", user.id)).s;
@@ -259,7 +271,7 @@ async function handleApi(req, res, url) {
       out.proposals = await db.all('SELECT x.id, x.bid, x.days, x.status, x.created_at, p.id AS project_id, p.title, p.status AS project_status, c.name AS client_name FROM proposals x JOIN projects p ON p.id = x.project_id JOIN users c ON c.id = p.client_id WHERE x.freelancer_id = ? ORDER BY x.created_at DESC', user.id);
       out.projects = await db.all(`SELECT p.id, p.title, p.status, c.name AS client_name,
         (SELECT COUNT(*) FROM milestones x WHERE x.project_id = p.id) AS ms_total, (SELECT COUNT(*) FROM milestones x WHERE x.project_id = p.id AND x.status = 'approved') AS ms_done,
-        (SELECT COUNT(*) FROM milestones x WHERE x.project_id = p.id AND x.payment_status = 'held' AND x.status IN ('pending', 'rejected')) AS to_do, (SELECT COUNT(*) FROM milestones x WHERE x.project_id = p.id AND x.status = 'rejected') AS rejected, p.deadline, (SELECT MIN(due_on) FROM milestones x WHERE x.project_id = p.id AND x.status != 'approved') AS next_due,
+        (SELECT COUNT(*) FROM milestones x WHERE x.project_id = p.id AND x.payment_status = 'held' AND x.status IN ('pending', 'rejected') AND NOT EXISTS (SELECT 1 FROM milestones y WHERE y.project_id = x.project_id AND y.id < x.id AND y.status != 'approved')) AS to_do, (SELECT COUNT(*) FROM milestones x WHERE x.project_id = p.id AND x.status = 'rejected') AS rejected, p.deadline, (SELECT MIN(due_on) FROM milestones x WHERE x.project_id = p.id AND x.status != 'approved') AS next_due,
         (SELECT COUNT(*) FROM reviews r WHERE r.project_id = p.id AND r.reviewer_id = p.freelancer_id) AS reviewed
         FROM projects p JOIN users c ON c.id = p.client_id WHERE p.freelancer_id = ? ORDER BY p.status = 'completed', p.created_at DESC`, user.id);
       out.portfolio = await db.all('SELECT id, title, description, link FROM portfolio WHERE freelancer_id = ? ORDER BY id DESC', user.id);
@@ -363,7 +375,10 @@ async function handleApi(req, res, url) {
     if (!(user.role === 'admin' || ms.client_id === user.id || ms.freelancer_id === user.id)) throw new HttpError(403, 'Only the client and the freelancer of this project can see it.');
     const deliverables = await db.all('SELECT note, link, submitted_at, decision, decided_at, feedback FROM deliverables WHERE milestone_id = ? ORDER BY id DESC', ms.id);
     const role = user.id === ms.client_id ? 'client' : user.id === ms.freelancer_id ? 'freelancer' : 'admin';
-    return sendJSON(res, 200, { milestone: ms, deliverables, role });
+    const all = withLocks(await db.all('SELECT id, title, amount, due_on, status, payment_status, funded_at, submitted_at, decided_at FROM milestones WHERE project_id = ? ORDER BY id', ms.project_id));
+    const me = all.find((x) => x.id === ms.id);
+    ms.locked = me.locked; ms.unlock_after = me.unlock_after;
+    return sendJSON(res, 200, { milestone: ms, deliverables, role, milestones: all });
   }
 
   // The milestone cycle. Work: pending → submitted → approved, or → rejected (and then submitted again).
@@ -377,6 +392,10 @@ async function handleApi(req, res, url) {
     const clientAction = action !== 'submit';
     // Only the project owner funds, approves and rejects; only the ASSIGNED freelancer submits.
     if (clientAction ? !(user.role === 'client' && ms.client_id === user.id) : !(user.role === 'freelancer' && ms.freelancer_id === user.id)) throw new HttpError(403, clientAction ? 'Only the client who owns this project can do that.' : 'Only the freelancer hired for this project can submit work.');
+    if (action === 'fund' || action === 'submit') {
+      const before = await db.get("SELECT title FROM milestones WHERE project_id = ? AND id < ? AND status != 'approved' ORDER BY id DESC LIMIT 1", ms.project_id, ms.id);
+      if (before) throw new HttpError(409, `This milestone unlocks after "${before.title}" is approved.`);
+    }
     const body = await readBody(req);
     if (action === 'fund') {
       if (ms.payment_status !== 'unpaid') throw new HttpError(400, 'This milestone is already funded.');

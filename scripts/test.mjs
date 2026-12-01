@@ -129,18 +129,35 @@ try {
   check('only JSON is accepted', (await call('/api/login', { method: 'POST', body: 'email=a&password=b', headers: { 'content-type': 'application/x-www-form-urlencoded' } })).s === 415);
   check('a huge request is refused', (await post('/api/support', { category: 'bug', subject: 'Big one', message: 'x'.repeat(40000) }, C)).s === 413);
   check('unknown methods are refused', (await call('/api/projects', { method: 'DELETE' })).s === 405);
-  // two "Fund" clicks at the same moment cannot spend the same money twice
+  // a hired project with one ₹60,000 milestone, for the tests below
   const rich = await post('/api/register', { role: 'client', name: 'Race Client', email: 'race@x.test', password: 'long-enough-9' }, undefined, { 'x-test-ip': 'race1' });
   const RC = rich.h.get('set-cookie').split(';')[0];
-  const rp = (await post('/api/projects', { title: 'Race test', description: 'Two milestones that together cost more than the wallet.', category: 'Design', budget_min: 1000, budget_max: 90000, deadline: later(20) }, RC)).json.id;
-  await post(`/api/projects/${rp}/proposals`, { bid: 60000, days: 10, cover_letter: 'I can do this race test project well.' }, F);
-  const rx = (await call(`/api/projects/${rp}`, { cookie: RC })).json.proposals[0].id;
-  await post(`/api/proposals/${rx}/accept`, {}, RC);
-  await post(`/api/projects/${rp}/milestones`, { title: 'Second half', amount: 60000, due_on: later(15) }, RC);
-  const ids = (await call(`/api/projects/${rp}`, { cookie: RC })).json.milestones.map((x) => x.id);
-  const both = await Promise.all(ids.map((id) => post(`/api/milestones/${id}/fund`, {}, RC)));
+  const hiredProject = async (title) => {
+    const id = (await post('/api/projects', { title, description: 'A test project with milestones that cost a lot of money.', category: 'Design', budget_min: 1000, budget_max: 90000, deadline: later(20) }, RC)).json.id;
+    await post(`/api/projects/${id}/proposals`, { bid: 60000, days: 10, cover_letter: 'I can do this test project very well.' }, F);
+    await post(`/api/proposals/${(await call(`/api/projects/${id}`, { cookie: RC })).json.proposals[0].id}/accept`, {}, RC);
+    return id;
+  };
+  // two "Fund" clicks at the same moment (on two projects) cannot spend the same money twice
+  const ra = await hiredProject('Race test A'), rb = await hiredProject('Race test B');
+  const firstOf = async (id) => (await call(`/api/projects/${id}`, { cookie: RC })).json.milestones[0].id;
+  const both = await Promise.all([await firstOf(ra), await firstOf(rb)].map((id) => post(`/api/milestones/${id}/fund`, {}, RC)));
   const left = (await call('/api/me', { cookie: RC })).json.user.balance;
   check('two quick Fund clicks cannot overdraw the wallet', both.filter((r) => r.s === 200).length === 1 && left === 40000, { codes: both.map((r) => r.s), left });
+
+  console.log('\nMilestone dependency');
+  const dp = both[0].s === 200 ? ra : rb; // the project whose first milestone is funded
+  await post(`/api/projects/${dp}/milestones`, { title: 'Second part', amount: 5000, due_on: later(15) }, RC);
+  let dv = (await call(`/api/projects/${dp}`, { cookie: RC })).json.milestones;
+  check('a later milestone is locked until the one before is approved', dv[0].locked === false && dv[1].locked === true && dv[1].unlock_after === dv[0].title, dv.map((x) => [x.locked, x.unlock_after]));
+  check('a locked milestone cannot be funded', (await post(`/api/milestones/${dv[1].id}/fund`, {}, RC)).s === 409);
+  check('a locked milestone cannot be submitted', (await post(`/api/milestones/${dv[1].id}/submit`, { note: 'Trying to skip ahead' }, F)).s === 409);
+  check('the deliverable page knows it is locked and gets the whole timeline', (await call(`/api/milestones/${dv[1].id}`, { cookie: F })).json.milestone.locked === true && (await call(`/api/milestones/${dv[1].id}`, { cookie: F })).json.milestones.length === 2);
+  await post(`/api/milestones/${dv[0].id}/submit`, { note: 'First part is done.' }, F);
+  check('a submitted (not yet approved) milestone still keeps the next one locked', (await post(`/api/milestones/${dv[1].id}/fund`, {}, RC)).s === 409);
+  await post(`/api/milestones/${dv[0].id}/approve`, {}, RC);
+  dv = (await call(`/api/projects/${dp}`, { cookie: RC })).json.milestones;
+  check('after approval the next milestone opens and can be funded', dv[1].locked === false && (await post(`/api/milestones/${dv[1].id}/fund`, {}, RC)).s === 200);
 
   ip = 50; const codes = []; for (let i = 0; i < 12; i++) codes.push((await post('/api/login', { email: 'rhea@flow.test', password: 'guess' + i })).s);
   check('password guessing is stopped', codes.includes(429));

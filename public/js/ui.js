@@ -352,3 +352,30 @@ function notify(text, ok = true) {
   box.appendChild(t);
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 4500);
 }
+
+// ---------- Milestone progress timeline ----------
+// Every milestone of a project in order: approved ones are ticked, the open one shows what is happening,
+// the ones after it are locked (a milestone opens only when the one before it is approved).
+const LOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const lockNote = (m) => `<span class="lock-note">${LOCK_ICON}Unlocks after "${esc(m.unlock_after || 'the previous milestone')}" is approved</span>`;
+function milestoneState(m) {
+  if (m.status === 'approved') return { cls: 'done', text: 'Approved' + (m.decided_at ? ' ' + niceDate(m.decided_at) : '') };
+  if (m.locked) return { cls: 'locked', text: 'Locked until the one before is approved' };
+  if (m.status === 'submitted') return { cls: 'now', text: 'Submitted · in review' };
+  if (m.status === 'rejected') return { cls: 'now bad', text: 'Changes requested' };
+  return m.payment_status === 'held' ? { cls: 'now', text: 'Funded · work in progress' } : { cls: 'now', text: 'Open · waiting for funding' };
+}
+function milestoneTimeline(list, here) {
+  if (!list || !list.length) return '';
+  const done = list.filter((m) => m.status === 'approved');
+  const paid = done.reduce((a, m) => a + m.amount, 0), total = list.reduce((a, m) => a + m.amount, 0);
+  return `<div class="mtl-wrap"><div class="row between mtl-head"><h2 style="margin:0">Milestone progress</h2>
+      <span class="muted small"><b>${done.length} of ${list.length}</b> approved · ${rupees(paid)} of ${rupees(total)} paid</span></div>
+    <ol class="mtl" aria-label="Milestone progress: ${done.length} of ${list.length} approved">${list.map((m, i) => {
+      const s = milestoneState(m), current = s.cls.startsWith('now');
+      return `<li class="mtl-step ${s.cls}${m.id === here ? ' here' : ''}"${current ? ' aria-current="step"' : ''}>
+        <span class="mtl-node">${s.cls === 'done' ? '✓' : s.cls === 'locked' ? LOCK_ICON : i + 1}</span>
+        <span class="mtl-body"><b>${esc(m.title)}</b><span class="mtl-state">${s.cls === 'locked' && m.unlock_after ? `Unlocks after "${esc(m.unlock_after)}" is approved` : esc(s.text)}</span>
+          <span class="muted small">${rupees(m.amount)} · due ${niceDate(m.due_on)}</span></span></li>`;
+    }).join('')}</ol></div>`;
+}
