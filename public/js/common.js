@@ -36,7 +36,7 @@ async function topBar() {
   const { user } = await api('/api/me');
   const right = $('#navRight');
   if (right) right.innerHTML = user
-    ? `<a class="nav-link" href="/jobs.html">Find work</a><a class="nav-link" href="/dashboard.html">Dashboard</a><a class="nav-link" href="/history.html">History</a><a class="wallet" href="/dashboard.html#wallet" title="Wallet (simulated)">${rupees(user.balance)}</a>
+    ? `<a class="nav-link" href="/jobs.html">Find work</a><a class="nav-link" href="/dashboard.html">Dashboard</a><a class="nav-link" href="/history.html">History</a><a class="wallet" href="/payments.html" title="Wallet and payments (simulated)">${rupees(user.balance)}</a>
        <span class="who"><span>${esc(user.name.split(' ')[0])}</span><em>${esc(user.role)}</em></span>${accountMenuHTML(user)}`
     : `<a class="nav-link" href="/jobs.html">Find work</a><a class="nav-link" href="/login.html#join">Join</a><a class="btn" href="/login.html">Log in</a>`;
   if (user) wireAccountMenu();

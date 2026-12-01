@@ -63,6 +63,20 @@ async function loadProject(id) {
 }
 // One line in the project history (used inside db.batch, so it is saved together with the change).
 
+// ---------- Simulated payments ----------
+const txnRef = (id) => 'TXN-' + String(id).padStart(6, '0');
+const PAYMENT_SELECT = `SELECT y.id, y.user_id, y.amount, y.kind, y.note, y.created_at, y.project_id, y.milestone_id, u.name AS user_name,
+    p.title AS project_title, m.title AS milestone_title, m.payment_status, f.name AS freelancer_name, c.name AS client_name
+  FROM payments y JOIN users u ON u.id = y.user_id LEFT JOIN projects p ON p.id = y.project_id LEFT JOIN milestones m ON m.id = y.milestone_id
+  LEFT JOIN users f ON f.id = p.freelancer_id LEFT JOIN users c ON c.id = p.client_id`;
+// what each row is, and where the money is now
+function paymentOut(r) {
+  r.ref = txnRef(r.id);
+  r.type = { demo_credit: 'Demo wallet credit', escrow_hold: 'Milestone payment', release: 'Milestone payout', refund: 'Refund' }[r.kind] || r.kind;
+  r.state = r.kind === 'escrow_hold' ? (r.payment_status === 'released' ? 'released' : 'held') : r.kind === 'release' ? 'received' : r.kind === 'refund' ? 'refunded' : 'credited';
+  return r;
+}
+
 // ---------- Customer support ----------
 const SUPPORT_TOPICS = ['account', 'payment', 'project', 'bug', 'safety', 'other'];
 const SUPPORT_STATUS = ['open', 'in_progress', 'resolved'];
@@ -83,7 +97,7 @@ function withLocks(list) {
   return list;
 }
 async function milestoneFor(user, id) {
-  const ms = await db.get('SELECT m.*, p.client_id, p.freelancer_id, p.status AS project_status, p.title AS project_title FROM milestones m JOIN projects p ON p.id = m.project_id WHERE m.id = ?', cleanId(id) || 0);
+  const ms = await db.get('SELECT m.*, p.client_id, p.freelancer_id, p.status AS project_status, p.title AS project_title, f.name AS freelancer_name, c.name AS client_name FROM milestones m JOIN projects p ON p.id = m.project_id JOIN users c ON c.id = p.client_id LEFT JOIN users f ON f.id = p.freelancer_id WHERE m.id = ?', cleanId(id) || 0);
   if (!ms) throw new HttpError(404, 'Milestone not found.');
   return ms;
 }
@@ -417,7 +431,8 @@ async function handleApi(req, res, url) {
       ]);
       const funded = await db.get('SELECT payment_status FROM milestones WHERE id = ?', ms.id);
       if (funded.payment_status !== 'held') throw new HttpError(400, 'Not enough money in your wallet (simulated).');
-      return sendJSON(res, 200, { ok: true, message: `₹${ms.amount} is now held (simulated) until you approve the work.` });
+      const txn = await db.get("SELECT id FROM payments WHERE milestone_id = ? AND kind = 'escrow_hold' ORDER BY id DESC LIMIT 1", ms.id);
+      return sendJSON(res, 200, { ok: true, payment_id: txn ? txn.id : null, ref: txn ? txnRef(txn.id) : null, message: `₹${ms.amount} is now held (simulated) until you approve the work.` });
     }
     if (action === 'submit') {
       if (!['pending', 'rejected'].includes(ms.status)) throw new HttpError(400, ms.status === 'submitted' ? 'Already submitted: waiting for the client.' : 'This milestone is already approved.');
@@ -464,6 +479,42 @@ async function handleApi(req, res, url) {
         OR (a.action IN ('proposal_accepted', 'proposal_rejected') AND EXISTS (SELECT 1 FROM proposals x WHERE x.project_id = p.id AND x.freelancer_id = ?)))
       ORDER BY a.created_at DESC, a.id DESC LIMIT 60`, user.id, user.id, user.id, user.id);
     return sendJSON(res, 200, { items });
+  }
+
+  // Simulated payments: your payment record (every money movement, with a transaction ID and running balance),
+  // what you can pay next, and one receipt. The admin sees every transaction on the platform.
+  if (method === 'GET' && route === '/api/payments') {
+    const admin = user.role === 'admin';
+    const rows = await db.all(`${PAYMENT_SELECT} ${admin ? '' : 'WHERE y.user_id = ?'} ORDER BY y.created_at, y.id`, ...(admin ? [] : [user.id]));
+    let run = 0;
+    for (const r of rows) { if (!admin) { run += r.amount; r.balance_after = run; } paymentOut(r); }
+    rows.reverse();
+    const out = { role: user.role, payments: admin ? rows.slice(0, 300) : rows, balance: admin ? null : await balanceOf(user.id) };
+    const one = async (sql, ...a) => (await db.get(sql, ...a)).s;
+    if (user.role === 'client') {
+      out.held = await one("SELECT COALESCE(SUM(m.amount), 0) AS s FROM milestones m JOIN projects p ON p.id = m.project_id WHERE p.client_id = ? AND m.payment_status = 'held'", user.id);
+      out.paidOut = await one("SELECT COALESCE(SUM(m.amount), 0) AS s FROM milestones m JOIN projects p ON p.id = m.project_id WHERE p.client_id = ? AND m.payment_status = 'released'", user.id);
+      // milestones ready to pay now: unpaid, project running, and open (every earlier milestone approved)
+      out.toPay = await db.all(`SELECT x.id, x.title, x.amount, x.due_on, p.id AS project_id, p.title AS project_title, f.name AS freelancer_name
+        FROM milestones x JOIN projects p ON p.id = x.project_id LEFT JOIN users f ON f.id = p.freelancer_id
+        WHERE p.client_id = ? AND p.status = 'in_progress' AND x.payment_status = 'unpaid'
+          AND NOT EXISTS (SELECT 1 FROM milestones y WHERE y.project_id = x.project_id AND y.id < x.id AND y.status != 'approved') ORDER BY x.due_on`, user.id);
+    } else if (user.role === 'freelancer') {
+      out.held = await one("SELECT COALESCE(SUM(m.amount), 0) AS s FROM milestones m JOIN projects p ON p.id = m.project_id WHERE p.freelancer_id = ? AND m.payment_status = 'held'", user.id);
+      out.earned = await one("SELECT COALESCE(SUM(amount), 0) AS s FROM payments WHERE user_id = ? AND kind = 'release'", user.id);
+    } else {
+      out.held = await one("SELECT COALESCE(SUM(amount), 0) AS s FROM milestones WHERE payment_status = 'held'");
+      out.released = await one("SELECT COALESCE(SUM(amount), 0) AS s FROM payments WHERE kind = 'release'");
+      out.count = await one('SELECT COUNT(*) AS s FROM payments');
+    }
+    return sendJSON(res, 200, out);
+  }
+  m = /^\/api\/payments\/(\d{1,9})$/.exec(route);
+  if (method === 'GET' && m) {
+    const r = await db.get(`${PAYMENT_SELECT} WHERE y.id = ?`, Number(m[1]));
+    // someone else's receipt looks exactly like one that does not exist
+    if (!r || (user.role !== 'admin' && r.user_id !== user.id)) throw new HttpError(404, 'Receipt not found.');
+    return sendJSON(res, 200, { payment: paymentOut(r) });
   }
 
   // Customer support: your reports and their answers. The admin sees every report.
@@ -545,7 +596,7 @@ if (fs.existsSync(PUBLIC_DIR)) {
   siteFiles.set('/', path.join(PUBLIC_DIR, 'index.html'));
 }
 // Pages only for someone logged in.
-const PRIVATE = ['/inbox.html', '/dashboard.html', '/client-dashboard.html', '/freelancer-dashboard.html', '/milestones.html', '/deliverable.html', '/review.html', '/history.html'];
+const PRIVATE = ['/payments.html', '/inbox.html', '/dashboard.html', '/client-dashboard.html', '/freelancer-dashboard.html', '/milestones.html', '/deliverable.html', '/review.html', '/history.html'];
 const PAGE_ROLE = { '/client-dashboard.html': 'client', '/freelancer-dashboard.html': 'freelancer' };
 for (const page of PRIVATE) siteFiles.set(page, path.join(PRIVATE_DIR, page.slice(1)));
 

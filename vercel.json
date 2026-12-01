@@ -48,11 +48,15 @@
     {
       "source": "/review.html",
       "destination": "/api/index"
+    },
+    {
+      "source": "/payments.html",
+      "destination": "/api/index"
     }
   ],
   "headers": [
     {
-      "source": "/((?!api/|client-dashboard.html|dashboard.html|deliverable.html|freelancer-dashboard.html|history.html|inbox.html|milestones.html|review.html).*)",
+      "source": "/((?!api/|client-dashboard.html|dashboard.html|deliverable.html|freelancer-dashboard.html|history.html|inbox.html|milestones.html|review.html|payments.html).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",

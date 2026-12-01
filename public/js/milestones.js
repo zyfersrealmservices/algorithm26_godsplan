@@ -14,7 +14,7 @@ async function load() {
     const last = ms.deliverables.at(-1);
     let action = '';
     if (live && ms.locked) action = lockNote(ms); // milestones run in order
-    else if (client && live && ms.payment_status === 'unpaid') action = `<button class="btn small" data-fund="${ms.id}" data-amount="${ms.amount}">Fund ${rupees(ms.amount)}</button>`;
+    else if (client && live && ms.payment_status === 'unpaid') action = `<a class="btn small" href="/payments.html?fund=${ms.id}">Fund ${rupees(ms.amount)}</a>`; // goes to the simulated checkout
     else if (client && live && ms.status === 'submitted') action = `<button class="btn small" data-approve="${ms.id}" data-amount="${ms.amount}">Approve</button> <button class="btn danger small" data-reject="${ms.id}">Reject</button>`;
     else if (free && live && ['pending', 'rejected'].includes(ms.status)) action = ms.payment_status === 'held' ? `<a class="btn small" href="/deliverable.html?milestone=${ms.id}">Submit deliverable</a>` : '<span class="muted small">Waiting for the client to fund it</span>';
     return `<tr>

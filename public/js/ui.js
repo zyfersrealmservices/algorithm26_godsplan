@@ -62,6 +62,7 @@ function accountMenuHTML(user) {
       <div class="acct-label" role="presentation"><b>${esc(user.name)}</b><span>${esc(user.email)}</span></div>
       <a role="menuitem" href="${user.role === 'admin' ? '/dashboard.html' : `/profile.html?id=${user.id}`}">Profile</a>
       <a role="menuitem" href="/dashboard.html#profile">Settings</a>
+      <a role="menuitem" href="/payments.html">Payments</a>
       <a role="menuitem" href="/support.html">Help and support</a>
       <div class="acct-sep" role="separator"></div>
       <button role="menuitem" type="button" id="signOut">Sign out</button>
@@ -95,7 +96,7 @@ async function bottomBar(user) {
     ['/', 'Home', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', here === '/' || here === '/index.html'],
     ['/jobs.html', 'Find work', '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', here === '/jobs.html' || here === '/job.html'],
     ['/inbox.html', 'Inbox', '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>', here === '/inbox.html'],
-    [dash, user ? 'Dashboard' : 'Log in', '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>', /dashboard|milestones|deliverable|review|history|login/.test(here)],
+    [dash, user ? 'Dashboard' : 'Log in', '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>', /dashboard|milestones|deliverable|review|history|payments|login/.test(here)],
   ];
   document.querySelector('.tabbar')?.remove();
   const nav = document.createElement('nav');

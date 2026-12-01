@@ -157,7 +157,24 @@ try {
   check('a submitted (not yet approved) milestone still keeps the next one locked', (await post(`/api/milestones/${dv[1].id}/fund`, {}, RC)).s === 409);
   await post(`/api/milestones/${dv[0].id}/approve`, {}, RC);
   dv = (await call(`/api/projects/${dp}`, { cookie: RC })).json.milestones;
-  check('after approval the next milestone opens and can be funded', dv[1].locked === false && (await post(`/api/milestones/${dv[1].id}/fund`, {}, RC)).s === 200);
+  const fundRes = await post(`/api/milestones/${dv[1].id}/fund`, {}, RC);
+  check('after approval the next milestone opens and can be funded', dv[1].locked === false && fundRes.s === 200);
+  check('a payment returns its transaction ID for the receipt', /^TXN-\d{6}$/.test(fundRes.json.ref) && fundRes.json.payment_id > 0, fundRes.json);
+
+  console.log('\nSimulated payments');
+  const payRec = (await call('/api/payments', { cookie: RC })).json;
+  const payBal = (await call('/api/me', { cookie: RC })).json.user.balance;
+  check('the payment record lists every movement with a transaction ID, newest first', payRec.payments.length === 3 && payRec.payments.map((r) => r.kind).join() === "escrow_hold,escrow_hold,demo_credit" && payRec.payments.every((r) => /^TXN-\d{6}$/.test(r.ref)) && payRec.payments[0].id > payRec.payments[1].id);
+  check('the running balance ends at the wallet balance', payRec.payments[0].balance_after === payBal && payRec.balance === payBal);
+  check('an approved milestone payment shows as released, a funded one as held', payRec.payments.some((r) => r.kind === 'escrow_hold' && r.state === 'released') && payRec.payments.some((r) => r.kind === 'escrow_hold' && r.state === 'held'));
+  check('the client sees held, released and what is ready to pay', typeof payRec.held === 'number' && payRec.paidOut >= 60000 && Array.isArray(payRec.toPay));
+  const payF = (await call('/api/payments', { cookie: F })).json;
+  check('the freelancer sees the payout received and the total earned', payF.payments.some((r) => r.kind === 'release' && r.state === 'received') && payF.earned >= 60000);
+  const payId = payRec.payments[0].id;
+  check('a receipt opens for its owner', (await call('/api/payments/' + payId, { cookie: RC })).json.payment.ref === payRec.payments[0].ref);
+  check("someone else's receipt looks like it does not exist", (await call('/api/payments/' + payId, { cookie: F2 })).s === 404 && (await call('/api/payments/' + payId)).s === 401);
+  check('the admin sees every transaction', (await call('/api/payments', { cookie: A })).json.count >= payRec.payments.length);
+  check('the payments page needs a login', (await call('/payments.html')).s === 302 && (await call('/payments.html', { cookie: RC })).s === 200);
 
   console.log('\nRejecting a proposal');
   const jp = (await post('/api/projects', { title: 'Reject test', description: 'A project with two proposals, one of them rejected.', category: 'Writing', budget_min: 1000, budget_max: 5000, deadline: later(10) }, RC)).json.id;
