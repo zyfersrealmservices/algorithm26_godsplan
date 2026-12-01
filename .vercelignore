@@ -1,0 +1,10 @@
+# Never upload these to Vercel
+.env
+.env.*
+data/
+*.db
+*.db-*
+scripts/
+.git/
+node_modules/
+.vercel/

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customer support · FreelanceFlow</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/ui.css">
+</head>
+<body class="landing support-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top floating on-dark"><div class="wrap nav"><a class="logo" href="/"><i>F</i><span>Freelance<b>Flow</b></span></a><div id="navRight"></div></div></header>
+  <main id="main">
+    <!-- Dark band: what this page is for -->
+    <section class="sup-hero">
+      <div class="wrap sup-hero-grid">
+        <div>
+          <p class="pill-eyebrow"><span class="pill-dot" aria-hidden="true"></span>Customer support</p>
+          <h1 class="display">Something not right? <em class="script">Tell us</em> and we'll sort it out.</h1>
+          <p class="lead">Report a problem with a payment, a project, a proposal, another user or the site itself. Every report goes straight to the FreelanceFlow team, and you can follow its status here.</p>
+        </div>
+        <ul class="sup-facts" aria-label="How support works">
+          <li><b>1</b><span><strong>Report</strong> what happened, in your own words</span></li>
+          <li><b>2</b><span><strong>We look into it</strong> and mark it "In progress"</span></li>
+          <li><b>3</b><span><strong>You get an answer</strong> on this page once it is resolved</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="wrap sup-body">
+      <!-- The report form -->
+      <div class="panel sup-form-panel">
+        <h2 id="formTitle">Report a problem</h2>
+        <form id="supportForm" class="form" novalidate>
+          <fieldset class="topic-pick">
+            <legend>What is it about?</legend>
+            <label><input type="radio" name="category" value="payment" required><span><i aria-hidden="true">₹</i>Payments and wallet<small>Held money, releases, wallet balance</small></span></label>
+            <label><input type="radio" name="category" value="project"><span><i aria-hidden="true">📁</i>A project or proposal<small>Milestones, deliverables, hiring</small></span></label>
+            <label><input type="radio" name="category" value="account"><span><i aria-hidden="true">👤</i>Account and sign-in<small>Can't sign in, profile, settings</small></span></label>
+            <label><input type="radio" name="category" value="bug"><span><i aria-hidden="true">🐞</i>Something is broken<small>A page, button or link misbehaves</small></span></label>
+            <label><input type="radio" name="category" value="safety"><span><i aria-hidden="true">🛡️</i>Report a user<small>Scam, abuse or unfair behaviour</small></span></label>
+            <label><input type="radio" name="category" value="other"><span><i aria-hidden="true">💬</i>Something else<small>Questions and suggestions</small></span></label>
+          </fieldset>
+
+          <div id="visitorFields" class="two-col" hidden>
+            <label>Your name<input id="sName" maxlength="60" autocomplete="name"></label>
+            <label>Email<input id="sEmail" type="email" maxlength="100" autocomplete="email"></label>
+          </div>
+          <label id="projectField" hidden>Which project? <span class="muted small">(optional)</span><select id="sProject"><option value="">Not about a specific project</option></select></label>
+          <label>Subject<input id="sSubject" maxlength="120" required placeholder="e.g. I funded a milestone but can't see the money"></label>
+          <label>What happened?
+            <textarea id="sMessage" rows="6" maxlength="3000" required aria-describedby="sCount" placeholder="Tell us what you did, what you expected, and what happened instead. Include the project name if there is one."></textarea>
+            <span class="muted small" id="sCount">0 / 3000 · at least 20 characters</span>
+          </label>
+          <p class="muted small sup-note">Never include passwords or bank details. The FreelanceFlow team will never ask for them.</p>
+          <button type="submit" class="btn big">Send report</button>
+          <div id="sMsg" aria-live="polite"></div>
+        </form>
+      </div>
+
+      <!-- Quick answers -->
+      <aside class="sup-side">
+        <div class="panel">
+          <h2>Quick answers</h2>
+          <details><summary>I funded a milestone and my wallet went down. Is the money lost?</summary><p>No. Funding moves the amount out of your wallet and holds it for that milestone. You can see it under "Payment held". It goes to the freelancer only when you approve the work.</p></details>
+          <details><summary>My deliverable was rejected. What now?</summary><p>Read the client's reason on the Deliverable page, fix the work and submit again. The milestone goes back to "Submitted" and the client decides again.</p></details>
+          <details><summary>How do I change my proposal?</summary><p>While it is still pending you can withdraw it from the project page and send a new one.</p></details>
+          <details><summary>Someone asked me to pay outside FreelanceFlow.</summary><p>Don't. Payments outside the platform aren't protected. Report the user with "Report a user" and include the project name.</p></details>
+          <details><summary>Is the money real?</summary><p>No. Every payment on FreelanceFlow is simulated for this prototype. No real money moves.</p></details>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Your reports (signed in) / the support queue (admin) -->
+    <section class="wrap sup-list" id="myReports" hidden></section>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/support.js"></script>
+</body>
+</html>

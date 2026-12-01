@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find work · FreelanceFlow</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/ui.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top floating"><div class="wrap nav"><a class="logo" href="/"><i>F</i><span>Freelance<b>Flow</b></span></a><div id="navRight"></div></div></header>
+  <main id="main" class="page">
+    <h1>Open projects</h1>
+    <form class="filters-bar" id="filters" role="search">
+      <label>Search<input id="q" type="search" placeholder="Title, skill or word"></label>
+      <label>Category<select id="cat"><option value="">All categories</option></select></label>
+      <label>Budget up to<select id="max"><option value="">Any budget</option><option value="5000">₹5,000</option><option value="10000">₹10,000</option><option value="25000">₹25,000</option><option value="50000">₹50,000</option></select></label>
+      <label>Sort<select id="sort"><option value="newest">Newest first</option><option value="budget">Highest budget</option></select></label>
+    </form>
+    <p class="muted" id="count" aria-live="polite"></p>
+    <div class="job-grid" id="list"></div>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/jobs.js"></script>
+</body>
+</html>

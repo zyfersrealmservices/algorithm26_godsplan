@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FreelanceFlow · hire freelancers and pay only for approved work</title>
+  <meta name="description" content="Clients publish projects, freelancers send proposals with portfolio proof, work runs in milestones with held payments, and both sides rate each other.">
+  <meta name="theme-color" content="#0b3b37">
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/ui.css">
+</head>
+<body class="landing">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top floating on-dark"><div class="wrap nav"><a class="logo" href="/"><i>F</i><span>Freelance<b>Flow</b></span></a><div id="navRight"></div></div></header>
+
+  <main id="main">
+    <!-- 1. Hero: a dark band, the promise, a big search and popular searches -->
+    <section class="l-hero">
+      <div class="wrap l-hero-grid">
+        <div class="enter">
+          <p class="pill-eyebrow"><span class="pill-dot" aria-hidden="true"></span>India's freelance marketplace with held payments</p>
+          <h1 class="display">Hire <em class="script">trusted freelancers</em> — and pay only for work you approve.</h1>
+          <form class="l-search" action="/jobs.html" role="search">
+            <label class="sr-only" for="heroQ">Search for any service</label>
+            <input id="heroQ" name="q" placeholder="Search for any service: logo, website, Flutter app…" type="search">
+            <button class="btn" aria-label="Search">Search</button>
+          </form>
+          <div class="popular"><span>Popular:</span>
+            <a href="/jobs.html?q=website">Website</a><a href="/jobs.html?q=logo">Logo design</a><a href="/jobs.html?q=Flutter">Mobile app</a><a href="/jobs.html?q=blog">Blog writing</a><a href="/jobs.html?q=brand">Branding</a>
+          </div>
+          <div class="l-facts" id="facts"></div>
+        </div>
+        <div class="stage">
+          <div class="mock enter late" aria-label="A proposal with portfolio proof and rating">
+            <div class="row between"><span class="tag">Proposal · Logo and brand kit for GreenCart</span><span class="status s-pending">Pending</span></div>
+            <div class="row" style="gap:12px;margin:14px 0 8px"><span class="avatar">SI</span><span><b>Sneha Iyer</b><br><span class="muted small">Brand and logo designer · Chennai</span></span>
+              <span style="margin-left:auto;text-align:right"><b style="font-size:1.25rem">₹10,000</b><br><span class="muted small">in 9 days</span></span></div>
+            <span class="stars"><b>★★★★★</b> 5.0 <span class="muted">(1)</span></span>
+            <div class="proof"><div><b>📎 Chai brand identity</b><span class="muted small">Logo, colours and packaging for a tea startup</span></div></div>
+          </div>
+          <div class="mock offset enter later" aria-label="Milestones with held payments">
+            <h4>Landing page redesign · ₹18,000</h4>
+            <div class="ms-mini"><span class="tick">✓</span><span>Wireframes and research</span><b>₹6,000</b><span class="status s-released">Paid</span></div>
+            <div class="ms-mini"><span class="tick held">₹</span><span>High-fidelity design</span><b>₹8,000</b><span class="status s-submitted">Submitted</span></div>
+            <div class="ms-mini"><span class="tick wait">3</span><span>Developer handoff</span><b>₹4,000</b><span class="status s-pending">Pending</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Categories as tiles -->
+    <section class="l-sec">
+      <div class="wrap">
+        <div class="row between l-head"><h2>Explore by category</h2><a class="link-arrow" href="/jobs.html">All open projects →</a></div>
+        <div class="cat-grid" id="cats"></div>
+      </div>
+    </section>
+
+    <!-- 3. Popular open projects (live) -->
+    <section class="l-sec alt">
+      <div class="wrap">
+        <div class="row between l-head"><h2>Popular open projects</h2><a class="link-arrow" href="/jobs.html?sort=budget">Highest budgets →</a></div>
+        <div class="job-grid" id="latest"></div>
+      </div>
+    </section>
+
+    <!-- 4. Why FreelanceFlow -->
+    <section class="l-sec">
+      <div class="wrap why">
+        <div>
+          <h2>Make it happen with freelancers, without the risk.</h2>
+          <ul class="why-list">
+            <li><span class="why-ico">📎</span><div><b>Proof before you hire</b><p>Every proposal carries portfolio work, a price, the days and the freelancer's rating.</p></div></li>
+            <li><span class="why-ico">🔒</span><div><b>Money held per milestone</b><p>You fund a milestone before work starts; it is released only when you approve the work (simulated).</p></div></li>
+            <li><span class="why-ico">⭐</span><div><b>Ratings both ways</b><p>Clients rate freelancers and freelancers rate clients, so everybody knows who they deal with.</p></div></li>
+            <li><span class="why-ico">🕒</span><div><b>A full project history</b><p>Every proposal, delivery, approval, rejection and payment is recorded with its time.</p></div></li>
+          </ul>
+          <a class="btn big dark" href="/login.html#join">Join FreelanceFlow</a>
+        </div>
+        <div class="flow-card">
+          <p class="eyebrow">How a project runs</p>
+          <ol class="flow-steps">
+            <li><b>Publish</b><span>The client posts the work and a budget</span></li>
+            <li><b>Propose</b><span>Freelancers bid with portfolio proof</span></li>
+            <li><b>Accept</b><span>The client hires one proposal</span></li>
+            <li><b>Fund</b><span>Payment is held for the milestone</span></li>
+            <li><b>Submit</b><span>The freelancer delivers the work</span></li>
+            <li><b>Approve</b><span>Money is released, or the work is rejected with a reason</span></li>
+            <li><b>Review</b><span>Both sides rate each other</span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Two-way ratings -->
+    <section class="l-sec dark-sec">
+      <div class="wrap trust">
+        <div>
+          <p class="eyebrow" style="color:#5eead4">Ratings both ways</p>
+          <h2>Freelancers rate clients too.</h2>
+          <p class="lead">After every finished project both sides leave stars and a comment. You see them on every profile, project and proposal.</p>
+        </div>
+        <div class="trust-cards">
+          <div class="t-card"><small>Rhea Kapoor rated Sneha Iyer · Instagram post designs</small><div class="stars"><b>★★★★★</b></div><p>"Beautiful posts, delivered early. Our Diwali orders doubled!"</p></div>
+          <div class="t-card"><small>Farhan Ali rated Vikram Rao · Product descriptions</small><div class="stars"><b>★★★<i>★★</i></b></div><p>"Nice project, but the brief changed twice."</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Top freelancers (live) -->
+    <section class="l-sec alt">
+      <div class="wrap">
+        <div class="row between l-head"><h2>Top-rated freelancers</h2></div>
+        <div class="people" id="people"></div>
+      </div>
+    </section>
+
+    <!-- 7. Closing banner -->
+    <section class="l-sec">
+      <div class="wrap">
+        <div class="l-close">
+          <div><h2>Your next project starts here.</h2><p>Publish a project in two minutes, or find work that fits your skills.</p></div>
+          <div class="row"><a class="btn big light" href="/login.html#join">Publish a project</a><a class="btn big outline" href="/jobs.html">Find work</a></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="l-foot">
+    <div class="wrap foot-grid">
+      <div><a class="logo" href="/"><i>F</i><span>Freelance<b>Flow</b></span></a><p class="muted small">Hire freelancers and pay only for work you approve. A CodesClash 2026 finals prototype.</p></div>
+      <div><h3>Categories</h3><a href="/jobs.html?category=Web%20development">Web development</a><a href="/jobs.html?category=Design">Design</a><a href="/jobs.html?category=Writing">Writing</a><a href="/jobs.html?category=Mobile%20apps">Mobile apps</a><a href="/jobs.html?category=Marketing">Marketing</a></div>
+      <div><h3>For clients</h3><a href="/login.html#join">Publish a project</a><a href="/jobs.html">Browse projects</a><a href="/history.html">Project history</a></div>
+      <div><h3>For freelancers</h3><a href="/jobs.html">Find work</a><a href="/login.html#join">Create a profile</a><a href="/dashboard.html">Your dashboard</a></div>
+      <div><h3>Help</h3><a href="/support.html">Customer support</a><a href="/support.html?topic=bug">Report a bug</a><a href="/support.html?topic=safety">Report a user</a></div>
+    </div>
+    <div class="wrap foot-note">All people, projects and payments are sample data. Payments are simulated. Built with AI help (Claude).</div>
+  </footer>
+  <script src="/js/common.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/home.js"></script>
+</body>
+</html>
