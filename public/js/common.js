@@ -74,7 +74,6 @@ function stepper(steps, current) {
   }).join('')}</ol>`;
 }
 const MILESTONE_STEPS = ['pending', 'submitted', ['approved', 'rejected']];
-const PROPOSAL_STEPS = ['pending', ['accepted', 'rejected']];
 const PAYMENT_STEPS = ['unpaid', 'held', 'released'];
 const when = (d) => (d ? new Date(d.replace(' ', 'T') + 'Z').toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 const daysLeft = (d) => { const n = Math.ceil((new Date(d + 'T23:59:59') - Date.now()) / 864e5); return n < 0 ? `<span class="late">${-n} day${n === -1 ? '' : 's'} late</span>` : n === 0 ? '<span class="late">due today</span>' : `${n} day${n === 1 ? '' : 's'} left`; };

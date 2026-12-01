@@ -342,3 +342,9 @@ h1, h2 { letter-spacing: -.022em; }
 /* category illustrations (custom SVGs in /img) */
 .cat-ico:has(img) { width: 72px; height: 72px; background: none; border-radius: 20px; margin-bottom: 10px; }
 .cat-ico img { width: 100%; height: 100%; display: block; border-radius: 20px; box-shadow: 0 10px 24px -12px rgba(16, 24, 40, .35); }
+
+/* reject a proposal: a solid red button next to Hire */
+.btn.reject { background: #dc2626; color: #fff; }
+@media (hover: hover) { .btn.reject:hover { background: #b91c1c; filter: none; } }
+.btn.reject:focus-visible { outline-color: #fca5a5; }
+.status.s-accepted { background: var(--good-bg); color: var(--good); } .status.s-rejected { background: var(--bad-bg); color: var(--bad); } .status.s-withdrawn { background: #eef1f5; color: #6b7385; }

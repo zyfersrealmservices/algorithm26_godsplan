@@ -159,6 +159,21 @@ try {
   dv = (await call(`/api/projects/${dp}`, { cookie: RC })).json.milestones;
   check('after approval the next milestone opens and can be funded', dv[1].locked === false && (await post(`/api/milestones/${dv[1].id}/fund`, {}, RC)).s === 200);
 
+  console.log('\nRejecting a proposal');
+  const jp = (await post('/api/projects', { title: 'Reject test', description: 'A project with two proposals, one of them rejected.', category: 'Writing', budget_min: 1000, budget_max: 5000, deadline: later(10) }, RC)).json.id;
+  await post(`/api/projects/${jp}/proposals`, { bid: 2000, days: 4, cover_letter: 'I write clear blogs and can start today.' }, F);
+  await post(`/api/projects/${jp}/proposals`, { bid: 2500, days: 5, cover_letter: 'I also write clear blogs and SEO copy.' }, F2);
+  const jps = (await call(`/api/projects/${jp}`, { cookie: RC })).json.proposals;
+  const [qa, qb] = [jps.find((x) => x.name === 'Aman Verma').id, jps.find((x) => x.name === 'Priya Nair').id];
+  check('only the owner can reject a proposal', (await post(`/api/proposals/${qa}/reject`, {}, C)).s === 403 && (await post(`/api/proposals/${qa}/reject`, {}, F)).s === 403);
+  check('the owner rejects one proposal', (await post(`/api/proposals/${qa}/reject`, {}, RC)).s === 200);
+  const jv = (await call(`/api/projects/${jp}`, { cookie: RC })).json;
+  const ra2 = jv.proposals.find((x) => x.id === qa), rb2 = jv.proposals.find((x) => x.id === qb);
+  check('it is rejected with a time; the project stays open; the other is still pending', ra2.status === 'rejected' && jv.project.status === 'open' && rb2.status === 'pending');
+  check('the freelancer sees the rejection in their inbox', (await call('/api/inbox', { cookie: F })).json.items.some((i) => i.project_id === jp && i.action === 'proposal_rejected'));
+  check('a rejected proposal cannot be rejected again or hired', (await post(`/api/proposals/${qa}/reject`, {}, RC)).s === 400 && (await post(`/api/proposals/${qa}/accept`, {}, RC)).s === 400);
+  check('the other proposal can still be hired', (await post(`/api/proposals/${qb}/accept`, {}, RC)).s === 200);
+
   ip = 50; const codes = []; for (let i = 0; i < 12; i++) codes.push((await post('/api/login', { email: 'rhea@flow.test', password: 'guess' + i })).s);
   check('password guessing is stopped', codes.includes(429));
   ip = 60; check('the admin resets the demo data', (await post('/api/admin/reset-demo', {}, A)).s === 200 && (await call('/api/stats')).json.open === 4);

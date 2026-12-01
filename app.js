@@ -326,7 +326,7 @@ async function handleApi(req, res, url) {
   }
 
   // Client accepts a proposal: the project starts with one milestone for the agreed price.
-  m = /^\/api\/proposals\/(\d{1,9})\/(accept|withdraw)$/.exec(route);
+  m = /^\/api\/proposals\/(\d{1,9})\/(accept|withdraw|reject)$/.exec(route);
   if (method === 'POST' && m) {
     const x = await db.get('SELECT x.*, p.client_id, p.status AS project_status FROM proposals x JOIN projects p ON p.id = x.project_id WHERE x.id = ?', Number(m[1]));
     if (!x) throw new HttpError(404, 'Proposal not found.');
@@ -339,6 +339,15 @@ async function handleApi(req, res, url) {
     }
     need(user, 'client');
     if (x.client_id !== user.id) throw new HttpError(403, 'This is not your project.');
+    if (m[2] === 'reject') {
+      // the owner turns down one proposal; the project stays open for the others
+      if (x.project_status !== 'open' || x.status !== 'pending') throw new HttpError(400, 'Only a waiting proposal can be rejected.');
+      await db.batch([
+        ["UPDATE proposals SET status = 'rejected', decided_at = datetime('now') WHERE id = ? AND status = 'pending'", x.id],
+        ["INSERT INTO activity (project_id, user_id, action, detail) SELECT ?, ?, 'proposal_rejected', name FROM users WHERE id = ? AND changes() = 1", x.project_id, user.id, x.freelancer_id],
+      ]);
+      return sendJSON(res, 200, { ok: true, message: 'Proposal rejected. The freelancer can see it.' });
+    }
     if (x.project_status !== 'open' || x.status !== 'pending') throw new HttpError(400, 'This proposal can no longer be accepted.');
     // One transaction: project open → in progress, this proposal accepted, the others rejected (with the time), a first milestone.
     await db.batch([

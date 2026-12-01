@@ -31,7 +31,7 @@ const views = {
     : '<div class="empty">No active work yet. <a href="/jobs.html">Browse projects</a> and send a proposal.</div>',
   proposals: () => D.proposals.length ? D.proposals.map((x) => `<a class="list-row" href="/job.html?id=${x.project_id}"><span><h3>${esc(x.title)}</h3>
       <span class="muted small">${rupees(x.bid)} · ${x.days} days · client ${esc(x.client_name)} · sent ${ago(x.created_at)}</span>
-      ${x.status === 'withdrawn' ? badge('withdrawn') : stepper(PROPOSAL_STEPS, x.status)}</span><span class="btn small">View</span></a>`).join('')
+      ${badge(x.status)}</span><span class="btn small">View</span></a>`).join('')
     : '<div class="empty">No proposals yet. <a href="/jobs.html">Browse open projects</a>.</div>',
   portfolio: () => `<div class="split"><div><div class="job-grid">${D.portfolio.map((w) => `<div class="job-card"><span class="tag">Work sample</span><h3>${esc(w.title)}</h3><p>${esc(w.description)}</p>${w.link ? `<a href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">Open →</a>` : ''}</div>`).join('') || '<div class="empty">Add work samples: clients see them as proof in your proposals.</div>'}</div></div>
     <aside class="panel"><h2>Add a work sample</h2><form id="pfForm" class="form"><label>Title<input id="wTitle" maxlength="100" required></label><label>What you did<textarea id="wDesc" rows="4" maxlength="600" required></textarea></label>

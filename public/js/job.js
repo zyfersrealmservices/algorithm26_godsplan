@@ -36,7 +36,7 @@ async function load() {
 function applyBox(d) {
   if (!me) return `<div class="panel"><h2>Want this project?</h2><p class="muted">Log in as a freelancer to send a proposal.</p><a class="btn" href="/login.html?next=${encodeURIComponent(location.pathname + location.search)}">Log in to apply</a></div>`;
   if (me.role !== 'freelancer') return d.role === 'client' ? '' : '<div class="panel muted">Only freelancers can send proposals.</div>';
-  if (d.myProposal) return `<div class="panel"><h2>Your proposal</h2>${d.myProposal.status === 'withdrawn' ? badge('withdrawn') : stepper(PROPOSAL_STEPS, d.myProposal.status)}<p><b>${rupees(d.myProposal.bid)}</b> in ${d.myProposal.days} days</p><p class="muted">${esc(d.myProposal.cover_letter)}</p>
+  if (d.myProposal) return `<div class="panel"><h2>Your proposal</h2>${badge(d.myProposal.status)}<p><b>${rupees(d.myProposal.bid)}</b> in ${d.myProposal.days} days</p><p class="muted">${esc(d.myProposal.cover_letter)}</p>
     ${d.myProposal.status === 'pending' ? `<button class="btn danger small" data-withdraw="${d.myProposal.id}">Withdraw</button>` : ''}<div id="pMsg"></div></div>`;
   return `<div class="panel"><h2>Send a proposal</h2><form id="propForm" class="form">
     <label>Your price (₹)<input id="bid" type="number" min="100" step="100" required value="${d.project.budget_min}"></label>
@@ -53,7 +53,7 @@ function proposalCard(x, d) {
     <span>${stars(x.rating, x.reviews, true)}</span><span style="margin-left:auto;text-align:right"><b style="font-size:1.2rem">${rupees(x.bid)}</b><br><span class="muted small">in ${x.days} days</span></span></div>
     <p style="white-space:pre-line">${esc(x.cover_letter)}</p>
     ${x.proof.length ? `<div class="proof">${x.proof.map((w) => w.link ? `<a href="${esc(w.link)}" target="_blank" rel="noopener noreferrer"><b>📎 ${esc(w.title)}</b><span class="muted small">${esc(w.description)}</span></a>` : `<div><b>📎 ${esc(w.title)}</b><span class="muted small">${esc(w.description)}</span></div>`).join('')}</div>` : '<p class="muted small">No portfolio proof attached.</p>'}
-    <div class="row between" style="margin-top:12px">${x.status === 'withdrawn' ? badge('withdrawn') : stepper(PROPOSAL_STEPS, x.status)}${canHire ? `<button class="btn" data-hire="${x.id}" data-name="${esc(x.name)}" data-bid="${x.bid}">Hire ${esc(x.name.split(' ')[0])} for ${rupees(x.bid)}</button>` : ''}</div></article>`;
+    <div class="row between" style="margin-top:12px">${badge(x.status)}${canHire ? `<span class="row" style="gap:10px"><button class="btn reject" data-reject-proposal="${x.id}" data-name="${esc(x.name)}">Reject</button><button class="btn" data-hire="${x.id}" data-name="${esc(x.name)}" data-bid="${x.bid}">Hire ${esc(x.name.split(' ')[0])} for ${rupees(x.bid)}</button></span>` : ''}</div></article>`;
 }
 
 // After hiring: milestone progress at a glance. The work itself happens on the
@@ -74,12 +74,13 @@ function workspace(d) {
 // Buttons and forms.
 function wire(d) {
   const run = async (el, url, body, confirmText) => {
-    if (confirmText && !(await askConfirm(confirmText, { ok: el.dataset.hire ? 'Hire' : 'Yes, withdraw', danger: !!el.dataset.withdraw }))) return;
+    if (confirmText && !(await askConfirm(confirmText, { ok: el.dataset.hire ? 'Hire' : el.dataset.rejectProposal ? 'Reject' : 'Yes, withdraw', danger: !!(el.dataset.withdraw || el.dataset.rejectProposal) }))) return;
     const out = el.closest('.ms, .proposal, .panel')?.querySelector('.out, #pMsg') || $('#pMsg');
     try { const r = await api(url, { method: 'POST', body }); if (r.message) notify(r.message); load(); topBar(); }
     catch (err) { msg(out, err.message, false); }
   };
   document.querySelectorAll('[data-hire]').forEach((b) => { b.onclick = () => run(b, `/api/proposals/${b.dataset.hire}/accept`, {}, `Hire ${b.dataset.name} for ${rupees(b.dataset.bid)}?\nOther proposals will be declined. The project starts with one milestone for this price.`); });
+  document.querySelectorAll('[data-reject-proposal]').forEach((b) => { b.onclick = () => run(b, `/api/proposals/${b.dataset.rejectProposal}/reject`, {}, `Reject ${b.dataset.name}'s proposal?\nThey will see it as rejected. The project stays open for other proposals.`); });
   document.querySelectorAll('[data-withdraw]').forEach((b) => { b.onclick = () => run(b, `/api/proposals/${b.dataset.withdraw}/withdraw`, {}, 'Withdraw your proposal?'); });
   document.querySelectorAll('[data-fund]').forEach((b) => { b.onclick = () => run(b, `/api/milestones/${b.dataset.fund}/fund`, {}, `Put ${rupees(b.dataset.amount)} on hold for this milestone?\nIt is released to the freelancer only when you approve the work. (Simulated money.)`); });
   document.querySelectorAll('[data-approve]').forEach((b) => { b.onclick = () => run(b, `/api/milestones/${b.dataset.approve}/approve`, {}, `Approve the work and release ${rupees(b.dataset.amount)} to the freelancer?`); });
